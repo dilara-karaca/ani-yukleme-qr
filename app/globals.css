@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-script: var(--font-pinyon), "Snell Roundhand", cursive;
+  --font-sans: var(--font-jost), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-ivory: #fbf8f4;
+  --color-cream: #f5efe7;
+  --color-surface: #ffffff;
+  --color-blush: #f4e3e1;
+  --color-blush-strong: #e8cbc7;
+  --color-rose-ink: #8f5b58;
+  --color-gold: #c6a87d;
+  --color-gold-soft: #e9decb;
+  --color-ink: #2c2420;
+  --color-ink-muted: #6f625c;
+  --color-border-soft: #ebe2d8;
+}
+
+html {
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background-color: var(--color-blush);
+  color: var(--color-ink);
+}
