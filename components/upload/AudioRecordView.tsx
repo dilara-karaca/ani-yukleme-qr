@@ -10,7 +10,7 @@ import {
   Square,
 } from "lucide-react";
 import { UPLOAD_LIMITS } from "@/lib/upload/config";
-import { uploadFormDataWithProgress } from "@/lib/upload/client-upload";
+import { uploadFileDirect } from "@/lib/upload/client-upload";
 import { UploadProgress } from "@/components/ui/UploadProgress";
 import { ViewHeader } from "@/components/ui/ViewHeader";
 
@@ -71,6 +71,7 @@ export function AudioRecordView({
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [isReconnecting, setIsReconnecting] = useState(false);
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -231,13 +232,12 @@ export function AudioRecordView({
         type: audioMimeType,
       });
 
-      const formData = new FormData();
-      formData.append("file", file);
-
-      await uploadFormDataWithProgress({
-        url: `/api/events/${encodeURIComponent(eventSlug)}/audio`,
-        formData,
+      await uploadFileDirect({
+        eventSlug,
+        category: "audio",
+        file,
         onProgress: setProgress,
+        onStatusChange: (status) => setIsReconnecting(status === "reconnecting"),
       });
 
       onSuccess();
@@ -361,7 +361,7 @@ export function AudioRecordView({
         <div className="mt-5">
           <UploadProgress
             percent={progress}
-            label="Ses kaydınız gönderiliyor..."
+            label={isReconnecting ? "Bağlantı bekleniyor, kaldığı yerden devam edilecek..." : "Ses kaydınız gönderiliyor..."}
           />
         </div>
       )}

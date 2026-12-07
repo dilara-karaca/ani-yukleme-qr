@@ -26,4 +26,15 @@ export interface UploadApiResponse {
   message: string;
   items?: UploadSuccessItem[];
   error?: string;
+  /** Media only: one-time Google Drive resumable session URL the browser uploads the file to */
+  uploadUrl?: string;
+  /** Media only: Content-Type the browser must use when sending the file to uploadUrl */
+  contentType?: string;
+}
+
+/** Body the browser sends to open a media upload session */
+export interface UploadSessionRequest {
+  fileName: string;
+  mimeType: string;
+  size: number;
 }

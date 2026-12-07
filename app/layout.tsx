@@ -54,7 +54,12 @@ export default function RootLayout({
       lang="tr"
       className={`${cormorant.variable} ${pinyon.variable} ${jost.variable}`}
     >
-      <body className="antialiased selection:bg-blush selection:text-ink">
+      {/* Browser extensions often inject attributes into <body> before React hydrates.
+          suppressHydrationWarning only silences attribute mismatches on this element, not its children. */}
+      <body
+        className="antialiased selection:bg-blush selection:text-ink"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>
