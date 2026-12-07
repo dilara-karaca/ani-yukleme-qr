@@ -1,7 +1,39 @@
 import crypto from "node:crypto";
 import type { EventConfig, MemoryCategory, UploadSuccessItem } from "@/types/memory";
+import { createResumableUploadSession, uploadTextFile, withFolder } from "@/lib/google/drive";
 import { DRIVE_SUBFOLDERS } from "./config";
-import { buildSafeFileName, normalizeMimeType } from "./validation";
+import { buildSafeFileName, getFileExtension, normalizeMimeType } from "./validation";
+
+export type MediaCategory = Exclude<MemoryCategory, "notes">;
+
+/** Prefix used in Drive file names, e.g. "foto-2026-12-12T20-15-03-123Z-k3j9a1.jpg" */
+const FILE_NAME_PREFIX: Record<MemoryCategory, string> = {
+  photos: "foto",
+  videos: "video",
+  audio: "ses",
+  notes: "not",
+};
+
+const EXTENSION_TO_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".heic": "image/heic",
+  ".heif": "image/heif",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
+  ".m4v": "video/x-m4v",
+  ".3gp": "video/3gpp",
+  ".m4a": "audio/mp4",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+  ".aac": "audio/aac",
+};
 
 function getFallbackExtension(category: MemoryCategory, mimeType: string): string {
   const mime = normalizeMimeType(mimeType);
@@ -10,11 +42,15 @@ function getFallbackExtension(category: MemoryCategory, mimeType: string): strin
     if (mime === "image/webp") return ".webp";
     if (mime === "image/heic") return ".heic";
     if (mime === "image/heif") return ".heif";
+    if (mime === "image/avif") return ".avif";
+    if (mime === "image/gif") return ".gif";
     return ".jpg";
   }
   if (category === "videos") {
     if (mime === "video/quicktime") return ".mov";
     if (mime === "video/webm") return ".webm";
+    if (mime === "video/x-m4v") return ".m4v";
+    if (mime === "video/3gpp") return ".3gp";
     return ".mp4";
   }
   if (category === "audio") {
@@ -27,66 +63,81 @@ function getFallbackExtension(category: MemoryCategory, mimeType: string): strin
   return ".txt";
 }
 
-export function getTargetFolderPath(
-  event: EventConfig,
-  category: MemoryCategory
-): string {
+/**
+ * Some mobile browsers send an empty or generic MIME type (often for HEIC).
+ * In that case derive it from the extension so Drive previews the file correctly.
+ */
+function resolveContentType(fileName: string, mimeType: string): string {
+  const mime = normalizeMimeType(mimeType);
+  if (mime && mime !== "application/octet-stream") return mime;
+  return EXTENSION_TO_MIME[getFileExtension(fileName)] ?? "application/octet-stream";
+}
+
+export function getTargetFolderPath(event: EventConfig, category: MemoryCategory): string {
   return `${event.driveFolderName}/${DRIVE_SUBFOLDERS[category]}`;
 }
 
 /**
- * Medya (fotoğraf, video, ses) yüklemeleri için sade server-side kayıt giriş noktası.
- *
- * TODO (Sonraki Aşama): Google Drive entegrasyonu hazır olduğunda,
- * bu fonksiyon içinde `file.stream()` veya resumable upload ile
- * ilgili Drive klasörüne (`targetFolder`) yükleme yapılacaktır.
+ * Creates the Drive file entry for a photo / video / audio message and returns a
+ * resumable upload URL. The browser then sends the bytes straight to Google.
  */
-export async function handleMediaUpload(params: {
+export async function createMediaUploadSession(params: {
   event: EventConfig;
-  category: Exclude<MemoryCategory, "notes">;
-  file: File;
-}): Promise<UploadSuccessItem> {
-  const { event, category, file } = params;
-  const targetFolder = getTargetFolderPath(event, category);
-  const mimeType = normalizeMimeType(file.type) || "application/octet-stream";
+  category: MediaCategory;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  origin: string;
+}): Promise<{ item: UploadSuccessItem; uploadUrl: string; contentType: string }> {
+  const { event, category, originalName, sizeBytes, origin } = params;
+  const contentType = resolveContentType(originalName, params.mimeType);
   const fileName = buildSafeFileName(
-    category,
-    file.name,
-    getFallbackExtension(category, mimeType)
+    FILE_NAME_PREFIX[category],
+    originalName,
+    getFallbackExtension(category, contentType)
   );
 
-  // Dosyanın gerçekten okunabildiğini doğrula (büyük dosyalar için stream tüketimi yerine yalnızca metadata doğrulaması + ileride Drive stream'i)
+  const uploadUrl = await withFolder(event.driveFolderName, DRIVE_SUBFOLDERS[category], (folderId) =>
+    createResumableUploadSession({
+      folderId,
+      fileName,
+      mimeType: contentType,
+      sizeBytes,
+      origin,
+    })
+  );
+
   return {
-    id: crypto.randomUUID(),
-    fileName,
-    category,
-    targetFolder,
-    mimeType,
-    sizeBytes: file.size,
+    uploadUrl,
+    contentType,
+    item: {
+      id: crypto.randomUUID(),
+      fileName,
+      category,
+      targetFolder: getTargetFolderPath(event, category),
+      mimeType: contentType,
+      sizeBytes,
+    },
   };
 }
 
-/**
- * Not gönderimleri için sade server-side kayıt giriş noktası.
- *
- * TODO (Sonraki Aşama): Google Drive entegrasyonu hazır olduğunda,
- * `noteText` içeriği UTF-8 `.txt` dosyası olarak `targetFolder` altına kaydedilecektir.
- */
+/** Saves a guest note as a UTF-8 .txt file in the event's "Notlar" folder. */
 export async function handleNoteUpload(params: {
   event: EventConfig;
   noteText: string;
 }): Promise<UploadSuccessItem> {
   const { event, noteText } = params;
-  const targetFolder = getTargetFolderPath(event, "notes");
-  const fileName = buildSafeFileName("not", "not.txt", ".txt");
-  const sizeBytes = Buffer.byteLength(noteText, "utf8");
+  const fileName = buildSafeFileName(FILE_NAME_PREFIX.notes, "not.txt", ".txt");
+  const saved = await withFolder(event.driveFolderName, DRIVE_SUBFOLDERS.notes, (folderId) =>
+    uploadTextFile({ folderId, fileName, content: noteText })
+  );
 
   return {
-    id: crypto.randomUUID(),
+    id: saved.id,
     fileName,
     category: "notes",
-    targetFolder,
+    targetFolder: getTargetFolderPath(event, "notes"),
     mimeType: "text/plain; charset=utf-8",
-    sizeBytes,
+    sizeBytes: Buffer.byteLength(noteText, "utf8"),
   };
 }

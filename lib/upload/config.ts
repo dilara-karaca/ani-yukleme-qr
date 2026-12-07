@@ -10,13 +10,17 @@ const MB = 1024 * 1024;
 
 export const UPLOAD_LIMITS = {
   photoMaxBytes:
-    parsePositiveInt(process.env.NEXT_PUBLIC_MAX_PHOTO_SIZE_MB, 15) * MB,
+    parsePositiveInt(process.env.NEXT_PUBLIC_MAX_PHOTO_SIZE_MB, 30) * MB,
   photoMaxCount: parsePositiveInt(
     process.env.NEXT_PUBLIC_MAX_PHOTOS_PER_UPLOAD,
     20
   ),
+  videoMaxCount: parsePositiveInt(
+    process.env.NEXT_PUBLIC_MAX_VIDEOS_PER_UPLOAD,
+    5
+  ),
   videoMaxBytes:
-    parsePositiveInt(process.env.NEXT_PUBLIC_MAX_VIDEO_SIZE_MB, 150) * MB,
+    parsePositiveInt(process.env.NEXT_PUBLIC_MAX_VIDEO_SIZE_MB, 300) * MB,
   audioMaxBytes:
     parsePositiveInt(process.env.NEXT_PUBLIC_MAX_AUDIO_SIZE_MB, 25) * MB,
   audioMaxDurationSeconds: 180,
@@ -30,6 +34,8 @@ export const ALLOWED_PHOTO_MIME_TYPES = new Set([
   "image/webp",
   "image/heic",
   "image/heif",
+  "image/avif",
+  "image/gif",
 ]);
 
 export const ALLOWED_PHOTO_EXTENSIONS = new Set([
@@ -39,15 +45,19 @@ export const ALLOWED_PHOTO_EXTENSIONS = new Set([
   ".webp",
   ".heic",
   ".heif",
+  ".avif",
+  ".gif",
 ]);
 
 export const ALLOWED_VIDEO_MIME_TYPES = new Set([
   "video/mp4",
   "video/quicktime",
   "video/webm",
+  "video/x-m4v",
+  "video/3gpp",
 ]);
 
-export const ALLOWED_VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm"]);
+export const ALLOWED_VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v", ".3gp"]);
 
 export const ALLOWED_AUDIO_MIME_TYPES = new Set([
   "audio/webm",

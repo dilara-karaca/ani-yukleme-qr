@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getEventBySlug } from "@/lib/events";
+import { DriveError, isDriveConfigured } from "@/lib/google/drive";
 import { checkRateLimit, getClientIdentifier } from "@/lib/upload/rate-limit";
+import { STORAGE_NOT_CONFIGURED_ERROR, jsonError } from "@/lib/upload/request";
 import { handleNoteUpload } from "@/lib/upload/storage";
 import { validateNoteText } from "@/lib/upload/validation";
 import type { UploadApiResponse } from "@/types/memory";
@@ -15,54 +17,45 @@ export async function POST(
   const event = getEventBySlug(slug);
 
   if (!event) {
-    return NextResponse.json<UploadApiResponse>(
-      { ok: false, message: "Etkinlik bulunamadı.", error: "Geçersiz etkinlik adresi." },
-      { status: 404 }
-    );
+    return jsonError(404, "Etkinlik bulunamadı.", "Geçersiz etkinlik adresi.");
   }
 
+  // Generous limit: guests at the venue usually share one Wi-Fi IP address
   const rate = checkRateLimit({
     key: `notes:${event.slug}:${getClientIdentifier(request)}`,
-    limit: 20,
+    limit: 60,
     windowMs: 60 * 1000,
   });
 
   if (!rate.allowed) {
-    return NextResponse.json<UploadApiResponse>(
-      {
-        ok: false,
-        message: "Çok fazla istek.",
-        error: "Lütfen biraz bekleyip tekrar deneyin.",
-      },
-      {
-        status: 429,
-        headers: rate.retryAfterSeconds
-          ? { "Retry-After": String(rate.retryAfterSeconds) }
-          : undefined,
-      }
+    return jsonError(
+      429,
+      "Çok fazla istek.",
+      "Lütfen biraz bekleyip tekrar deneyin.",
+      rate.retryAfterSeconds ? { "Retry-After": String(rate.retryAfterSeconds) } : undefined
     );
   }
 
+  if (!isDriveConfigured()) {
+    console.error("[upload:notes] Google Drive env variables are missing (see .env.example).");
+    return jsonError(503, "Depolama hazır değil.", STORAGE_NOT_CONFIGURED_ERROR);
+  }
+
+  let rawNote = "";
   try {
     const body = (await request.json()) as { note?: unknown };
-    const rawNote = typeof body?.note === "string" ? body.note : "";
-    const check = validateNoteText(rawNote);
+    rawNote = typeof body?.note === "string" ? body.note : "";
+  } catch {
+    rawNote = "";
+  }
 
-    if (!check.valid) {
-      return NextResponse.json<UploadApiResponse>(
-        {
-          ok: false,
-          message: "Geçersiz not.",
-          error: check.error,
-        },
-        { status: 400 }
-      );
-    }
+  const check = validateNoteText(rawNote);
+  if (!check.valid) {
+    return jsonError(400, "Geçersiz not.", check.error ?? "Geçersiz not.");
+  }
 
-    const item = await handleNoteUpload({
-      event,
-      noteText: check.sanitized,
-    });
+  try {
+    const item = await handleNoteUpload({ event, noteText: check.sanitized });
 
     return NextResponse.json<UploadApiResponse>(
       {
@@ -72,14 +65,16 @@ export async function POST(
       },
       { status: 200 }
     );
-  } catch {
-    return NextResponse.json<UploadApiResponse>(
-      {
-        ok: false,
-        message: "Gönderim başarısız.",
-        error: "Notunuz gönderilirken bir sorun oluştu. Lütfen tekrar deneyin.",
-      },
-      { status: 500 }
+  } catch (error) {
+    if (error instanceof DriveError) {
+      console.error(`[upload:notes] ${error.message}`, error.status, error.detail);
+    } else {
+      console.error("[upload:notes] Unexpected error", error);
+    }
+    return jsonError(
+      500,
+      "Gönderim başarısız.",
+      "Notunuz gönderilirken bir sorun oluştu. Lütfen tekrar deneyin."
     );
   }
 }

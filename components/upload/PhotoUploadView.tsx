@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { UPLOAD_LIMITS, formatBytes } from "@/lib/upload/config";
-import { uploadFormDataWithProgress } from "@/lib/upload/client-upload";
+import { uploadFileDirect } from "@/lib/upload/client-upload";
 import { isHeicFile, validatePhotoFile } from "@/lib/upload/validation";
 import { UploadProgress } from "@/components/ui/UploadProgress";
 import { ViewHeader } from "@/components/ui/ViewHeader";
@@ -46,6 +46,7 @@ export function PhotoUploadView({
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
 
   // Component kapanırken object URL ve aktif istek temizliği
   const photosRef = useRef<SelectedPhoto[]>([]);
@@ -149,13 +150,12 @@ export function PhotoUploadView({
     });
 
     try {
-      const formData = new FormData();
-      formData.append("file", photo.file);
-
-      await uploadFormDataWithProgress({
-        url: `/api/events/${encodeURIComponent(eventSlug)}/photos`,
-        formData,
+      await uploadFileDirect({
+        eventSlug,
+        category: "photos",
+        file: photo.file,
         signal: controller.signal,
+        onStatusChange: (status) => setIsReconnecting(status === "reconnecting"),
         onProgress: (percent) => {
           updatePhotoState(photo.id, { progress: percent });
         },
@@ -252,7 +252,9 @@ export function PhotoUploadView({
   const showOverallProgress =
     isUploading || (completedCount > 0 && completedCount < totalCount);
 
-  const progressLabel = isUploading
+  const progressLabel = isReconnecting
+    ? "Bağlantı bekleniyor, kaldığı yerden devam edilecek..."
+    : isUploading
     ? activeIndex >= 0
       ? `Fotoğraf ${activeIndex + 1} / ${totalCount} yükleniyor...`
       : `${completedCount} / ${totalCount} fotoğraf yüklendi`
@@ -290,7 +292,7 @@ export function PhotoUploadView({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.gif"
         multiple
         onChange={handleFileChange}
         className="sr-only"
@@ -311,7 +313,7 @@ export function PhotoUploadView({
             Galeriden Fotoğraf Seç
           </span>
           <span className="mt-2 text-xs font-light tracking-wide text-ink-muted">
-            JPG, PNG, WEBP, HEIC • En fazla {UPLOAD_LIMITS.photoMaxCount} fotoğraf, her biri{" "}
+            JPG, PNG, HEIC, WEBP, AVIF, GIF • En fazla {UPLOAD_LIMITS.photoMaxCount} fotoğraf, her biri{" "}
             {formatBytes(UPLOAD_LIMITS.photoMaxBytes)}
           </span>
         </button>

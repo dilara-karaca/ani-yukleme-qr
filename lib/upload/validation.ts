@@ -64,7 +64,7 @@ export function validatePhotoFile(file: {
     return {
       valid: false,
       error:
-        "Desteklenmeyen fotoğraf formatı. JPG, PNG, WEBP veya HEIC seçebilirsiniz.",
+        "Desteklenmeyen fotoğraf formatı. JPG, PNG, HEIC, WEBP, AVIF veya GIF seçebilirsiniz.",
     };
   }
 
@@ -98,7 +98,7 @@ export function validateVideoFile(file: {
   if (!isAllowedByMime && !isAllowedByFallbackExt) {
     return {
       valid: false,
-      error: "Desteklenmeyen video formatı. MP4, MOV veya WEBM seçebilirsiniz.",
+      error: "Desteklenmeyen video formatı. MP4, MOV, M4V, WEBM veya 3GP seçebilirsiniz.",
     };
   }
 
