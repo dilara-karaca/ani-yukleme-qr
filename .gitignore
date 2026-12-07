@@ -23,3 +23,6 @@ pnpm-debug.log*
 *.pem
 *.tsbuildinfo
 next-env.d.ts
+
+# Generated QR codes (contain the event access key)
+qr/

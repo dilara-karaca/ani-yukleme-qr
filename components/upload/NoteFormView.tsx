@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, Loader2, RotateCcw } from "lucide-react";
 import { UPLOAD_LIMITS } from "@/lib/upload/config";
 import { ViewHeader } from "@/components/ui/ViewHeader";
+import { getAccessHeaders } from "@/lib/access-client";
 import type { UploadApiResponse } from "@/types/memory";
 
 interface NoteFormViewProps {
@@ -41,6 +42,7 @@ export function NoteFormView({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...getAccessHeaders(),
           },
           body: JSON.stringify({ note }),
         }

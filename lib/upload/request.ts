@@ -48,5 +48,8 @@ export function jsonError(
   return NextResponse.json<UploadApiResponse>({ ok: false, message, error }, { status, headers });
 }
 
+export const ACCESS_DENIED_ERROR =
+  "Bu bağlantı geçersiz. Lütfen masadaki QR kodu tekrar okutun.";
+
 export const STORAGE_NOT_CONFIGURED_ERROR =
   "Yükleme sistemi şu anda hazır değil. Lütfen biraz sonra tekrar deneyin.";

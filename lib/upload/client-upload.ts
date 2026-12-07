@@ -1,3 +1,4 @@
+import { getAccessHeaders } from "@/lib/access-client";
 import type {
   MemoryCategory,
   UploadApiResponse,
@@ -120,7 +121,7 @@ async function requestUploadSession(
       `/api/events/${encodeURIComponent(options.eventSlug)}/${options.category}`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAccessHeaders() },
         body: JSON.stringify(body),
         signal: options.signal,
       }

@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { getEventBySlug } from "@/lib/events";
+import { ACCESS_KEY_HEADER, hasEventAccess } from "@/lib/events-access";
 import { DriveError, isDriveConfigured } from "@/lib/google/drive";
 import { checkRateLimit, getClientIdentifier } from "@/lib/upload/rate-limit";
-import { STORAGE_NOT_CONFIGURED_ERROR, jsonError } from "@/lib/upload/request";
+import {
+  ACCESS_DENIED_ERROR,
+  STORAGE_NOT_CONFIGURED_ERROR,
+  jsonError,
+} from "@/lib/upload/request";
 import { handleNoteUpload } from "@/lib/upload/storage";
 import { validateNoteText } from "@/lib/upload/validation";
 import type { UploadApiResponse } from "@/types/memory";
@@ -18,6 +23,10 @@ export async function POST(
 
   if (!event) {
     return jsonError(404, "Etkinlik bulunamadı.", "Geçersiz etkinlik adresi.");
+  }
+
+  if (!hasEventAccess(event.slug, request.headers.get(ACCESS_KEY_HEADER))) {
+    return jsonError(403, "Erişim reddedildi.", ACCESS_DENIED_ERROR);
   }
 
   // Generous limit: guests at the venue usually share one Wi-Fi IP address

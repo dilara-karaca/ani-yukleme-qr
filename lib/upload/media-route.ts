@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getEventBySlug } from "@/lib/events";
+import { ACCESS_KEY_HEADER, hasEventAccess } from "@/lib/events-access";
 import { DriveError, isDriveConfigured } from "@/lib/google/drive";
 import type { UploadApiResponse, UploadSessionRequest } from "@/types/memory";
 import { checkRateLimit, getClientIdentifier } from "./rate-limit";
 import {
+  ACCESS_DENIED_ERROR,
   STORAGE_NOT_CONFIGURED_ERROR,
   jsonError,
   resolveTrustedOrigin,
@@ -49,6 +51,10 @@ export function createMediaSessionHandler(options: MediaRouteOptions) {
 
     if (!event) {
       return jsonError(404, "Etkinlik bulunamadı.", "Geçersiz etkinlik adresi.");
+    }
+
+    if (!hasEventAccess(event.slug, request.headers.get(ACCESS_KEY_HEADER))) {
+      return jsonError(403, "Erişim reddedildi.", ACCESS_DENIED_ERROR);
     }
 
     const rate = checkRateLimit({
