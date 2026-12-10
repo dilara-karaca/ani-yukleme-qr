@@ -7,8 +7,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const EVENTS: Record<string, EventConfig> = {
   "yunus-merve": {
     slug: "yunus-merve",
-    title: "Yunus & Merve",
-    names: ["Yunus", "Merve"],
+    title: "Merve & Yunus Emre",
+    names: ["Merve", "Yunus Emre"],
     // Etkinlik tarihini buradan kolayca değiştirebilirsiniz
     dateLabel: "12.12.2026",
     subtitle: "Bu özel günümüzden bir anıyı bizimle paylaş.",

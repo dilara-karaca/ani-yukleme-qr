@@ -16,7 +16,7 @@ export function ViewHeader({ eyebrow, title, description }: ViewHeaderProps) {
         {title}
       </h1>
       <Ornament className="mt-5" />
-      <p className="mx-auto mt-5 max-w-[19rem] font-serif text-[19px] italic leading-snug text-ink-muted text-balance">
+      <p className="mx-auto mt-5 max-w-[19rem] text-[15px] leading-relaxed font-light text-ink-muted text-balance">
         {description}
       </p>
     </header>

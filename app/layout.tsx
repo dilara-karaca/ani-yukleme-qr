@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Jost, Pinyon_Script } from "next/font/google";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 
 // Başlıklar: zarif, yüksek kontrastlı serif
@@ -8,14 +8,6 @@ const cormorant = Cormorant_Garamond({
   weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
-  display: "swap",
-});
-
-// Yalnızca "&" gibi küçük süs vurguları için el yazısı
-const pinyon = Pinyon_Script({
-  subsets: ["latin", "latin-ext"],
-  weight: "400",
-  variable: "--font-pinyon",
   display: "swap",
 });
 
@@ -28,7 +20,7 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
-  title: "Yunus & Merve — Anı Paylaş",
+  title: "Merve & Yunus Emre — Anı Paylaş",
   description:
     "Bu özel günümüzden fotoğraf, video, not veya sesli anını bizimle paylaş.",
   robots: {
@@ -50,10 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="tr"
-      className={`${cormorant.variable} ${pinyon.variable} ${jost.variable}`}
-    >
+    <html lang="tr" className={`${cormorant.variable} ${jost.variable}`}>
       {/* Browser extensions often inject attributes into <body> before React hydrates.
           suppressHydrationWarning only silences attribute mismatches on this element, not its children. */}
       <body

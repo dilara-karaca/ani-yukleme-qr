@@ -361,9 +361,12 @@ export function AudioRecordView({
       <div className="mt-3 rounded-2xl border border-border-soft bg-surface px-4 py-3 shadow-[0_4px_20px_rgba(44,36,32,0.03)] focus-within:border-gold">
         <label
           htmlFor="audio-guest-name"
-          className="mb-1.5 block text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+          className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
         >
-          İsim Soyisim
+          <span>İsim Soyisim</span>
+          <span className="normal-case tracking-normal font-light text-ink-muted/75">
+            Zorunlu
+          </span>
         </label>
         <input
           id="audio-guest-name"
@@ -378,7 +381,7 @@ export function AudioRecordView({
           autoComplete="name"
           maxLength={UPLOAD_LIMITS.guestNameMaxLength}
           placeholder="Adın ve soyadın"
-          className="w-full bg-transparent font-serif text-[18px] leading-snug text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
+          className="w-full bg-transparent text-[16px] leading-snug font-light text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
         />
       </div>
 

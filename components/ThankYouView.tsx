@@ -24,17 +24,17 @@ export function ThankYouView({ eventTitle, onReturnHome }: ThankYouViewProps) {
         </div>
       </div>
 
-      <p className="text-[11px] font-medium tracking-[0.3em] uppercase text-gold">
+      <p className="font-serif text-[clamp(1.6rem,6.5vw,2rem)] leading-[1.15] font-light tracking-tight text-ink text-balance">
         {eventTitle}
       </p>
 
-      <h1 className="mt-4 font-serif text-[52px] leading-none font-light tracking-tight text-ink">
+      <h1 className="mt-5 font-serif text-[52px] leading-none font-light tracking-tight text-ink">
         Teşekkürler
       </h1>
 
       <Ornament className="my-7" />
 
-      <p className="max-w-[17rem] font-serif text-[21px] italic leading-snug text-ink-muted text-balance">
+      <p className="max-w-[17rem] text-[16px] leading-relaxed font-light text-ink-muted text-balance">
         Bu özel günün bir parçasını bizimle paylaştığın için çok teşekkür
         ederiz.
       </p>

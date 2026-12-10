@@ -143,10 +143,17 @@ export function EventHub({ event }: EventHubProps) {
             </div>
 
             <header className="mb-8 text-center">
-              <h1 className="font-serif text-[clamp(2rem,8vw,2.75rem)] leading-none font-light tracking-tight text-ink">
-                Anı Yükle
+              <h1
+                aria-label={event.title}
+                className="font-serif text-[clamp(1.85rem,7.5vw,2.5rem)] leading-[1.05] font-light tracking-tight text-ink"
+              >
+                <span className="block">{event.names[0]}</span>
+                <span className="my-0.5 block text-[0.85em] text-gold" aria-hidden="true">
+                  &amp;
+                </span>
+                <span className="block">{event.names[1]}</span>
               </h1>
-              <p className="mx-auto mt-3 max-w-[17rem] text-[14px] font-light leading-relaxed text-ink-muted text-pretty">
+              <p className="mx-auto mt-4 max-w-[17rem] text-[14px] font-light leading-relaxed text-ink-muted text-pretty">
                 Paylaşmak istediğin anı türünü seç.
               </p>
             </header>
@@ -186,7 +193,7 @@ export function EventHub({ event }: EventHubProps) {
             </motion.nav>
 
             <footer className="mt-auto pt-10 text-center">
-              <p className="font-serif text-[15px] italic text-ink-muted/80">
+              <p className="text-[14px] font-light text-ink-muted/80">
                 Gönderdiklerin yalnızca bizimle paylaşılır.
               </p>
             </footer>
