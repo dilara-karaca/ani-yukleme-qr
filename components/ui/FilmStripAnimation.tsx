@@ -388,15 +388,12 @@ export function FilmStripAnimation({ phase }: FilmStripAnimationProps) {
     if (phase === "thank-you") return;
 
     const target = GEOMETRY.stops[phase];
-    // Karşılamaya geri dönmek şeridi geri sarmaz
-    if (phase === "welcome" && heldRef.current > target) return;
-
-    // Süre, o an gerçekten çizilmiş noktadan hesaplanır; yarıda kesilen bir
-    // çizim de aynı hızla kaldığı yerden devam eder.
-    const distance = Math.abs(target - drawn.get());
+    const current = drawn.get();
+    const distance = Math.abs(target - current);
+    const isRewinding = target < current;
     heldRef.current = target;
 
-    if (reduceMotion) {
+    if (reduceMotion || distance < 0.5) {
       drawn.set(target);
       return;
     }
@@ -404,7 +401,12 @@ export function FilmStripAnimation({ phase }: FilmStripAnimationProps) {
     const controls = animate(drawn, target, {
       duration: Math.min(
         Math.max(
-          distance / (phase === "welcome" ? DRAW_SPEED : CONTINUE_SPEED),
+          distance /
+            (isRewinding
+              ? CONTINUE_SPEED
+              : phase === "welcome"
+                ? DRAW_SPEED
+                : CONTINUE_SPEED),
           MIN_DURATION,
         ),
         MAX_DURATION,
