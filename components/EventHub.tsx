@@ -103,7 +103,7 @@ export function EventHub({ event }: EventHubProps) {
               </span>
 
               <h1 className="font-serif text-[clamp(1.75rem,7.5vw,2.35rem)] leading-[1.15] font-light tracking-tight text-ink text-balance">
-                Anılarımızı Birlikte Biriktirelim ♡
+                Anılarımızı Birlikte Biriktirelim
               </h1>
 
               <p className="mt-5 max-w-[18.5rem] text-[15px] leading-relaxed font-light text-ink-muted text-pretty sm:max-w-[20rem] sm:text-[16px]">
