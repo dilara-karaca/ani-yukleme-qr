@@ -214,7 +214,21 @@ export async function createResumableUploadSession(params: {
   sizeBytes: number;
   /** Browser origin; Google uses it to send CORS headers for the later browser PUT */
   origin: string;
+  /** Optional Drive file description (e.g. guest name for audio) */
+  description?: string;
 }): Promise<string> {
+  const metadata: {
+    name: string;
+    parents: string[];
+    description?: string;
+  } = {
+    name: params.fileName,
+    parents: [params.folderId],
+  };
+  if (params.description) {
+    metadata.description = params.description;
+  }
+
   const response = await driveFetch(
     "/upload/drive/v3/files?uploadType=resumable&fields=id,name,size",
     {
@@ -225,7 +239,7 @@ export async function createResumableUploadSession(params: {
         "X-Upload-Content-Length": String(params.sizeBytes),
         Origin: params.origin,
       },
-      body: JSON.stringify({ name: params.fileName, parents: [params.folderId] }),
+      body: JSON.stringify(metadata),
     }
   );
   await ensureOk(response, `create upload session for "${params.fileName}"`);

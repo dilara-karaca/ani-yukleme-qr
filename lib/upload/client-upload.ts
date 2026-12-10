@@ -13,6 +13,8 @@ export interface DirectUploadOptions {
   eventSlug: string;
   category: MediaCategory;
   file: File;
+  /** Required for audio: guest display name stored with the Drive file */
+  guestName?: string;
   onProgress?: (percent: number) => void;
   /** "reconnecting" while the connection is down and the upload waits to resume */
   onStatusChange?: (status: UploadStatus) => void;
@@ -112,6 +114,7 @@ async function requestUploadSession(
     fileName: options.file.name,
     mimeType: options.file.type,
     size: options.file.size,
+    ...(options.guestName ? { name: options.guestName } : {}),
   };
 
   let response: Response;

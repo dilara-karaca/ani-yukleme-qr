@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 
 interface PageShellProps {
   children: ReactNode;
+  /** Decorative layer (e.g. film strip) rendered behind page content */
+  decoration?: ReactNode;
 }
 
-export function PageShell({ children }: PageShellProps) {
+export function PageShell({ children, decoration }: PageShellProps) {
   return (
     <div className="relative isolate flex min-h-dvh w-full flex-col overflow-hidden bg-ivory text-ink">
       {/* Yumuşak blush ve gold ışıklar — hafif, statik arka plan */}
@@ -17,11 +19,18 @@ export function PageShell({ children }: PageShellProps) {
         }}
       />
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-10 pb-8 sm:pt-16">
+      {decoration}
+
+      {/* Dekorasyon varsa içerik alttaki film bandının üstünde biter */}
+      <main
+        className={`relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-10 sm:pt-16 ${
+          decoration ? "pb-[calc(2rem+min(30vw,8.5rem))]" : "pb-8"
+        }`}
+      >
         {children}
       </main>
 
-      <footer className="pb-6 text-center">
+      <footer className="relative z-10 pb-6 text-center">
         <p className="text-[10px] font-light tracking-[0.28em] uppercase text-ink-muted/60">
           Developed by Dilara Karaca
         </p>

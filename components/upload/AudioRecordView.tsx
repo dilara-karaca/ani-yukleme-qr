@@ -68,10 +68,20 @@ export function AudioRecordView({
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioMimeType, setAudioMimeType] = useState<string>("audio/webm");
+  const [guestName, setGuestName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isReconnecting, setIsReconnecting] = useState(false);
+
+  const trimmedName = guestName.trim();
+  const isNameTooLong = guestName.length > UPLOAD_LIMITS.guestNameMaxLength;
+  const canSubmit =
+    recordState === "recorded" &&
+    !!audioBlob &&
+    trimmedName.length > 0 &&
+    !isNameTooLong &&
+    !isUploading;
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -220,7 +230,7 @@ export function AudioRecordView({
   };
 
   const handleUpload = async () => {
-    if (!audioBlob || isUploading) return;
+    if (!canSubmit || !audioBlob) return;
 
     setError(null);
     setIsUploading(true);
@@ -236,6 +246,7 @@ export function AudioRecordView({
         eventSlug,
         category: "audio",
         file,
+        guestName: trimmedName,
         onProgress: setProgress,
         onStatusChange: (status) => setIsReconnecting(status === "reconnecting"),
       });
@@ -347,6 +358,30 @@ export function AudioRecordView({
         )}
       </div>
 
+      <div className="mt-3 rounded-2xl border border-border-soft bg-surface px-4 py-3 shadow-[0_4px_20px_rgba(44,36,32,0.03)] focus-within:border-gold">
+        <label
+          htmlFor="audio-guest-name"
+          className="mb-1.5 block text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+        >
+          İsim Soyisim
+        </label>
+        <input
+          id="audio-guest-name"
+          type="text"
+          value={guestName}
+          onChange={(e) => {
+            setGuestName(e.target.value);
+            if (error) setError(null);
+          }}
+          disabled={isUploading || recordState === "recording"}
+          required
+          autoComplete="name"
+          maxLength={UPLOAD_LIMITS.guestNameMaxLength}
+          placeholder="Adın ve soyadın"
+          className="w-full bg-transparent font-serif text-[18px] leading-snug text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
+        />
+      </div>
+
       {error && (
         <div
           role="alert"
@@ -370,7 +405,7 @@ export function AudioRecordView({
         <button
           type="button"
           onClick={handleUpload}
-          disabled={recordState !== "recorded" || !audioBlob || isUploading}
+          disabled={!canSubmit}
           className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-ivory shadow-[0_6px_20px_rgba(44,36,32,0.14)] transition-all hover:bg-ink/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {error && !isUploading && recordState === "recorded" ? (

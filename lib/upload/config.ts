@@ -25,6 +25,8 @@ export const UPLOAD_LIMITS = {
     parsePositiveInt(process.env.NEXT_PUBLIC_MAX_AUDIO_SIZE_MB, 25) * MB,
   audioMaxDurationSeconds: 180,
   noteMaxLength: 1000,
+  /** Misafir isim-soyisim alanı (not / ses formları) */
+  guestNameMaxLength: 80,
 } as const;
 
 export const ALLOWED_PHOTO_MIME_TYPES = new Set([

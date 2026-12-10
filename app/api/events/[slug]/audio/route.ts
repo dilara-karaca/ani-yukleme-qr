@@ -7,6 +7,7 @@ export const POST = createMediaSessionHandler({
   category: "audio",
   validate: validateAudioFile,
   rateLimitPerMinute: 60,
+  requireGuestName: true,
   messages: {
     success: "Ses kaydı yükleme oturumu hazır.",
     missingFile: "Lütfen önce bir ses kaydı oluşturun.",

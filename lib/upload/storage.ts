@@ -81,6 +81,17 @@ export function getTargetFolderPath(event: EventConfig, category: MemoryCategory
  * Creates the Drive file entry for a photo / video / audio message and returns a
  * resumable upload URL. The browser then sends the bytes straight to Google.
  */
+function slugifyGuestName(name: string): string {
+  const slug = name
+    .trim()
+    .replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  return slug || "misafir";
+}
+
 export async function createMediaUploadSession(params: {
   event: EventConfig;
   category: MediaCategory;
@@ -88,11 +99,15 @@ export async function createMediaUploadSession(params: {
   mimeType: string;
   sizeBytes: number;
   origin: string;
+  guestName?: string;
 }): Promise<{ item: UploadSuccessItem; uploadUrl: string; contentType: string }> {
-  const { event, category, originalName, sizeBytes, origin } = params;
+  const { event, category, originalName, sizeBytes, origin, guestName } = params;
   const contentType = resolveContentType(originalName, params.mimeType);
+  const prefix = guestName
+    ? `${FILE_NAME_PREFIX[category]}-${slugifyGuestName(guestName)}`
+    : FILE_NAME_PREFIX[category];
   const fileName = buildSafeFileName(
-    FILE_NAME_PREFIX[category],
+    prefix,
     originalName,
     getFallbackExtension(category, contentType)
   );
@@ -104,6 +119,7 @@ export async function createMediaUploadSession(params: {
       mimeType: contentType,
       sizeBytes,
       origin,
+      description: guestName ? `İsim: ${guestName}` : undefined,
     })
   );
 
@@ -125,11 +141,13 @@ export async function createMediaUploadSession(params: {
 export async function handleNoteUpload(params: {
   event: EventConfig;
   noteText: string;
+  guestName: string;
 }): Promise<UploadSuccessItem> {
-  const { event, noteText } = params;
+  const { event, noteText, guestName } = params;
   const fileName = buildSafeFileName(FILE_NAME_PREFIX.notes, "not.txt", ".txt");
+  const content = `${noteText}\n\nİsim: ${guestName}`;
   const saved = await withFolder(event.driveFolderName, DRIVE_SUBFOLDERS.notes, (folderId) =>
-    uploadTextFile({ folderId, fileName, content: noteText })
+    uploadTextFile({ folderId, fileName, content })
   );
 
   return {
@@ -138,6 +156,6 @@ export async function handleNoteUpload(params: {
     category: "notes",
     targetFolder: getTargetFolderPath(event, "notes"),
     mimeType: "text/plain; charset=utf-8",
-    sizeBytes: Buffer.byteLength(noteText, "utf8"),
+    sizeBytes: Buffer.byteLength(content, "utf8"),
   };
 }

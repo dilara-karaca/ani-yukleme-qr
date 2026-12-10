@@ -9,13 +9,15 @@ import {
   resolveTrustedOrigin,
 } from "./request";
 import { createMediaUploadSession, type MediaCategory } from "./storage";
-import type { ValidationResult } from "./validation";
+import { validateGuestName, type ValidationResult } from "./validation";
 
 interface MediaRouteOptions {
   category: MediaCategory;
   validate: (file: { name: string; type: string; size: number }) => ValidationResult;
   /** Max upload sessions per client IP per minute */
   rateLimitPerMinute: number;
+  /** When true, request body must include a valid guest name */
+  requireGuestName?: boolean;
   messages: {
     success: string;
     missingFile: string;
@@ -25,11 +27,15 @@ interface MediaRouteOptions {
 
 function parseSessionRequest(body: unknown): UploadSessionRequest | null {
   if (!body || typeof body !== "object") return null;
-  const { fileName, mimeType, size } = body as Record<string, unknown>;
+  const { fileName, mimeType, size, name } = body as Record<string, unknown>;
   if (typeof fileName !== "string" || fileName.length === 0 || fileName.length > 255) return null;
   if (typeof mimeType !== "string" || mimeType.length > 128) return null;
   if (typeof size !== "number" || !Number.isSafeInteger(size)) return null;
-  return { fileName, mimeType, size };
+  const request: UploadSessionRequest = { fileName, mimeType, size };
+  if (typeof name === "string") {
+    request.name = name;
+  }
+  return request;
 }
 
 /**
@@ -95,6 +101,19 @@ export function createMediaSessionHandler(options: MediaRouteOptions) {
       return jsonError(400, "Geçersiz dosya.", check.error ?? "Geçersiz dosya.");
     }
 
+    let guestName: string | undefined;
+    if (options.requireGuestName) {
+      const nameCheck = validateGuestName(sessionRequest.name ?? "");
+      if (!nameCheck.valid) {
+        return jsonError(
+          400,
+          "Geçersiz isim.",
+          nameCheck.error ?? "Lütfen isim soyisim yazın."
+        );
+      }
+      guestName = nameCheck.sanitized;
+    }
+
     try {
       const { item, uploadUrl, contentType } = await createMediaUploadSession({
         event,
@@ -103,6 +122,7 @@ export function createMediaSessionHandler(options: MediaRouteOptions) {
         mimeType: sessionRequest.mimeType,
         sizeBytes: sessionRequest.size,
         origin,
+        guestName,
       });
 
       return NextResponse.json<UploadApiResponse>(

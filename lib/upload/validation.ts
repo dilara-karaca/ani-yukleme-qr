@@ -148,6 +148,42 @@ export function sanitizeNoteText(raw: string): string {
     .trim();
 }
 
+export function sanitizeGuestName(raw: string): string {
+  return raw
+    .replace(/\r\n/g, " ")
+    .replace(/\r/g, " ")
+    .replace(/\n/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function validateGuestName(raw: string): {
+  valid: boolean;
+  sanitized: string;
+  error?: string;
+} {
+  const sanitized = sanitizeGuestName(raw);
+
+  if (sanitized.length === 0) {
+    return {
+      valid: false,
+      sanitized,
+      error: "Lütfen isim soyisim yazın.",
+    };
+  }
+
+  if (sanitized.length > UPLOAD_LIMITS.guestNameMaxLength) {
+    return {
+      valid: false,
+      sanitized,
+      error: `İsim en fazla ${UPLOAD_LIMITS.guestNameMaxLength} karakter olabilir.`,
+    };
+  }
+
+  return { valid: true, sanitized };
+}
+
 export function validateNoteText(raw: string): {
   valid: boolean;
   sanitized: string;

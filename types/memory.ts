@@ -37,4 +37,6 @@ export interface UploadSessionRequest {
   fileName: string;
   mimeType: string;
   size: number;
+  /** Required for audio uploads: guest display name */
+  name?: string;
 }

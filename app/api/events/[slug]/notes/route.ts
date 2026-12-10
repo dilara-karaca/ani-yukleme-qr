@@ -4,7 +4,7 @@ import { DriveError, isDriveConfigured } from "@/lib/google/drive";
 import { checkRateLimit, getClientIdentifier } from "@/lib/upload/rate-limit";
 import { STORAGE_NOT_CONFIGURED_ERROR, jsonError } from "@/lib/upload/request";
 import { handleNoteUpload } from "@/lib/upload/storage";
-import { validateNoteText } from "@/lib/upload/validation";
+import { validateGuestName, validateNoteText } from "@/lib/upload/validation";
 import type { UploadApiResponse } from "@/types/memory";
 
 export const runtime = "nodejs";
@@ -42,11 +42,14 @@ export async function POST(
   }
 
   let rawNote = "";
+  let rawName = "";
   try {
-    const body = (await request.json()) as { note?: unknown };
+    const body = (await request.json()) as { note?: unknown; name?: unknown };
     rawNote = typeof body?.note === "string" ? body.note : "";
+    rawName = typeof body?.name === "string" ? body.name : "";
   } catch {
     rawNote = "";
+    rawName = "";
   }
 
   const check = validateNoteText(rawNote);
@@ -54,8 +57,21 @@ export async function POST(
     return jsonError(400, "Geçersiz not.", check.error ?? "Geçersiz not.");
   }
 
+  const nameCheck = validateGuestName(rawName);
+  if (!nameCheck.valid) {
+    return jsonError(
+      400,
+      "Geçersiz isim.",
+      nameCheck.error ?? "Lütfen isim soyisim yazın."
+    );
+  }
+
   try {
-    const item = await handleNoteUpload({ event, noteText: check.sanitized });
+    const item = await handleNoteUpload({
+      event,
+      noteText: check.sanitized,
+      guestName: nameCheck.sanitized,
+    });
 
     return NextResponse.json<UploadApiResponse>(
       {

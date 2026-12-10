@@ -19,13 +19,21 @@ export function NoteFormView({
   onSuccess,
 }: NoteFormViewProps) {
   const [note, setNote] = useState("");
+  const [name, setName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const trimmedLength = note.trim().length;
+  const trimmedName = name.trim();
   const charCount = note.length;
   const isTooLong = charCount > UPLOAD_LIMITS.noteMaxLength;
-  const canSubmit = trimmedLength > 0 && !isTooLong && !isSubmitting;
+  const isNameTooLong = name.length > UPLOAD_LIMITS.guestNameMaxLength;
+  const canSubmit =
+    trimmedLength > 0 &&
+    trimmedName.length > 0 &&
+    !isTooLong &&
+    !isNameTooLong &&
+    !isSubmitting;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -42,7 +50,7 @@ export function NoteFormView({
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ note }),
+          body: JSON.stringify({ note, name: trimmedName }),
         }
       );
 
@@ -110,7 +118,7 @@ export function NoteFormView({
               if (error) setError(null);
             }}
             disabled={isSubmitting}
-            rows={7}
+            rows={6}
             maxLength={UPLOAD_LIMITS.noteMaxLength}
             placeholder="Sonsuz mutluluklar..."
             className="w-full resize-none bg-transparent font-serif text-[21px] leading-relaxed text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
@@ -120,6 +128,30 @@ export function NoteFormView({
               {charCount} / {UPLOAD_LIMITS.noteMaxLength}
             </span>
           </div>
+        </div>
+
+        <div className="mt-3 rounded-2xl border border-border-soft bg-surface px-4 py-3 shadow-[0_4px_20px_rgba(44,36,32,0.03)] focus-within:border-gold">
+          <label
+            htmlFor="guest-name"
+            className="mb-1.5 block text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+          >
+            İsim Soyisim
+          </label>
+          <input
+            id="guest-name"
+            type="text"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={isSubmitting}
+            required
+            autoComplete="name"
+            maxLength={UPLOAD_LIMITS.guestNameMaxLength}
+            placeholder="Adın ve soyadın"
+            className="w-full bg-transparent font-serif text-[18px] leading-snug text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
+          />
         </div>
 
         {error && (
