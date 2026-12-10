@@ -172,10 +172,13 @@ export function EventHub({ event }: EventHubProps) {
                     key={card.id}
                     type="button"
                     variants={itemVariants}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 28 }}
                     onClick={() => setView(card.id)}
-                    className="group relative z-10 flex min-h-[3.25rem] w-full items-center gap-3 rounded-[18px] border border-border-soft bg-surface/95 py-2.5 pr-3.5 pl-3 text-left shadow-[0_4px_16px_rgba(44,36,32,0.035)] transition-all duration-200 hover:border-gold/55 hover:shadow-[0_8px_24px_rgba(44,36,32,0.06)] active:scale-[0.985] sm:min-h-14 sm:gap-3.5 sm:rounded-[20px] sm:py-3 sm:pr-4 sm:pl-3.5"
+                    className="group relative z-10 flex min-h-[3.25rem] w-full items-center gap-3 rounded-[18px] border border-border-soft bg-surface/95 py-2.5 pr-3.5 pl-3 text-left shadow-[0_4px_16px_rgba(44,36,32,0.035)] transition-[border-color,box-shadow,background-color] duration-200 hover:border-gold/60 hover:bg-surface hover:shadow-[0_10px_28px_rgba(44,36,32,0.08)] sm:min-h-14 sm:gap-3.5 sm:rounded-[20px] sm:py-3 sm:pr-4 sm:pl-3.5"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-blush/55 text-rose-ink transition-colors duration-200 group-hover:bg-blush sm:h-11 sm:w-11">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-blush/55 text-rose-ink transition-colors duration-200 group-hover:border-gold/55 group-hover:bg-blush sm:h-11 sm:w-11">
                       <Icon className="h-4 w-4 stroke-[1.5] sm:h-5 sm:w-5" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -186,7 +189,7 @@ export function EventHub({ event }: EventHubProps) {
                         {card.subtitle}
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 stroke-[1.5] text-gold transition-transform duration-200 group-hover:translate-x-0.5" />
+                    <ChevronRight className="h-4 w-4 shrink-0 stroke-[1.5] text-gold transition-transform duration-200 group-hover:translate-x-1" />
                   </motion.button>
                 );
               })}
