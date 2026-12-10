@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { UPLOAD_LIMITS, formatBytes } from "@/lib/upload/config";
 import { uploadFileDirect } from "@/lib/upload/client-upload";
-import { validateVideoFile } from "@/lib/upload/validation";
+import { validateGuestName, validateVideoFile } from "@/lib/upload/validation";
 import { UploadProgress } from "@/components/ui/UploadProgress";
 import { ViewHeader } from "@/components/ui/ViewHeader";
 
@@ -46,9 +46,18 @@ export function VideoUploadView({
   const cancelledRef = useRef(false);
 
   const [videos, setVideos] = useState<SelectedVideo[]>([]);
+  const [guestName, setGuestName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
+
+  const trimmedName = guestName.trim();
+  const isNameTooLong = guestName.length > UPLOAD_LIMITS.guestNameMaxLength;
+  const canUpload =
+    videos.length > 0 &&
+    trimmedName.length > 0 &&
+    !isNameTooLong &&
+    !isUploading;
 
   // Latest list for async code and unmount cleanup (state updates are not synchronous)
   const videosRef = useRef<SelectedVideo[]>([]);
@@ -125,7 +134,8 @@ export function VideoUploadView({
 
   /** Uploads one video; returns its final status */
   const uploadSingleVideo = async (
-    video: SelectedVideo
+    video: SelectedVideo,
+    name: string
   ): Promise<VideoUploadStatus> => {
     const controller = new AbortController();
     abortRef.current = controller;
@@ -136,6 +146,7 @@ export function VideoUploadView({
         eventSlug,
         category: "videos",
         file: video.file,
+        guestName: name,
         signal: controller.signal,
         onStatusChange: (status) => setIsReconnecting(status === "reconnecting"),
         onProgress: (percent) => updateVideo(video.id, { progress: percent }),
@@ -171,6 +182,12 @@ export function VideoUploadView({
       return;
     }
 
+    const nameCheck = validateGuestName(guestName);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error ?? "Lütfen isim soyisim yazın.");
+      return;
+    }
+
     const current = videosRef.current;
     const queue = targetIds
       ? current.filter((v) => targetIds.includes(v.id))
@@ -186,7 +203,7 @@ export function VideoUploadView({
     // One video at a time: on mobile data parallel uploads would only slow each other down
     for (const item of queue) {
       if (cancelledRef.current) break;
-      statusMap.set(item.id, await uploadSingleVideo(item));
+      statusMap.set(item.id, await uploadSingleVideo(item, nameCheck.sanitized));
     }
 
     setIsUploading(false);
@@ -391,6 +408,33 @@ export function VideoUploadView({
         </ul>
       )}
 
+      <div className="mt-4 rounded-2xl border border-border-soft bg-surface px-4 py-3 shadow-[0_4px_20px_rgba(44,36,32,0.03)] focus-within:border-gold">
+        <label
+          htmlFor="video-guest-name"
+          className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+        >
+          <span>İsim Soyisim</span>
+          <span className="normal-case tracking-normal font-light text-ink-muted/75">
+            Zorunlu
+          </span>
+        </label>
+        <input
+          id="video-guest-name"
+          type="text"
+          value={guestName}
+          onChange={(e) => {
+            setGuestName(e.target.value);
+            if (error) setError(null);
+          }}
+          disabled={isUploading}
+          required
+          autoComplete="name"
+          maxLength={UPLOAD_LIMITS.guestNameMaxLength}
+          placeholder="Adın ve soyadın"
+          className="w-full bg-transparent text-[16px] leading-snug font-light text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
+        />
+      </div>
+
       {remainingBytes > LARGE_UPLOAD_BYTES && !isUploading && !error && (
         <p className="mt-3 text-xs leading-relaxed text-ink-muted">
           Toplam {formatBytes(remainingBytes)} gönderilecek. Bağlantına göre biraz zaman
@@ -426,7 +470,7 @@ export function VideoUploadView({
           type="button"
           onClick={() => handleUploadQueue()}
           disabled={
-            videos.length === 0 || isUploading || (pendingCount === 0 && failedCount === 0)
+            !canUpload || (pendingCount === 0 && failedCount === 0)
           }
           className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-ivory shadow-[0_6px_20px_rgba(44,36,32,0.14)] transition-all hover:bg-ink/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
         >

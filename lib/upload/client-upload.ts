@@ -13,7 +13,7 @@ export interface DirectUploadOptions {
   eventSlug: string;
   category: MediaCategory;
   file: File;
-  /** Required for audio: guest display name stored with the Drive file */
+  /** Guest display name stored in the Drive file name / description */
   guestName?: string;
   onProgress?: (percent: number) => void;
   /** "reconnecting" while the connection is down and the upload waits to resume */

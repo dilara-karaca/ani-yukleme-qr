@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { UPLOAD_LIMITS, formatBytes } from "@/lib/upload/config";
 import { uploadFileDirect } from "@/lib/upload/client-upload";
-import { isHeicFile, validatePhotoFile } from "@/lib/upload/validation";
+import { isHeicFile, validateGuestName, validatePhotoFile } from "@/lib/upload/validation";
 import { UploadProgress } from "@/components/ui/UploadProgress";
 import { ViewHeader } from "@/components/ui/ViewHeader";
 
@@ -44,9 +44,18 @@ export function PhotoUploadView({
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [guestName, setGuestName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
+
+  const trimmedName = guestName.trim();
+  const isNameTooLong = guestName.length > UPLOAD_LIMITS.guestNameMaxLength;
+  const canUpload =
+    photos.length > 0 &&
+    trimmedName.length > 0 &&
+    !isNameTooLong &&
+    !isUploading;
 
   // Component kapanırken object URL ve aktif istek temizliği
   const photosRef = useRef<SelectedPhoto[]>([]);
@@ -139,7 +148,10 @@ export function PhotoUploadView({
     );
   };
 
-  const uploadSinglePhoto = async (photo: SelectedPhoto): Promise<boolean> => {
+  const uploadSinglePhoto = async (
+    photo: SelectedPhoto,
+    name: string
+  ): Promise<boolean> => {
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -154,6 +166,7 @@ export function PhotoUploadView({
         eventSlug,
         category: "photos",
         file: photo.file,
+        guestName: name,
         signal: controller.signal,
         onStatusChange: (status) => setIsReconnecting(status === "reconnecting"),
         onProgress: (percent) => {
@@ -188,6 +201,12 @@ export function PhotoUploadView({
   const handleUploadQueue = async (targetIds?: string[]) => {
     if (isUploading) return;
 
+    const nameCheck = validateGuestName(guestName);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error ?? "Lütfen isim soyisim yazın.");
+      return;
+    }
+
     const currentPhotos = photosRef.current;
     const queue = targetIds
       ? currentPhotos.filter((p) => targetIds.includes(p.id))
@@ -207,7 +226,7 @@ export function PhotoUploadView({
 
     // Kontrollü sıralı yükleme: her fotoğraf ayrı HTTP isteğiyle sırayla gönderilir
     for (const item of queue) {
-      const ok = await uploadSinglePhoto(item);
+      const ok = await uploadSinglePhoto(item, nameCheck.sanitized);
       statusMap.set(item.id, ok ? "success" : "error");
     }
 
@@ -419,6 +438,33 @@ export function PhotoUploadView({
         </div>
       )}
 
+      <div className="mt-4 rounded-2xl border border-border-soft bg-surface px-4 py-3 shadow-[0_4px_20px_rgba(44,36,32,0.03)] focus-within:border-gold">
+        <label
+          htmlFor="photo-guest-name"
+          className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+        >
+          <span>İsim Soyisim</span>
+          <span className="normal-case tracking-normal font-light text-ink-muted/75">
+            Zorunlu
+          </span>
+        </label>
+        <input
+          id="photo-guest-name"
+          type="text"
+          value={guestName}
+          onChange={(e) => {
+            setGuestName(e.target.value);
+            if (error) setError(null);
+          }}
+          disabled={isUploading}
+          required
+          autoComplete="name"
+          maxLength={UPLOAD_LIMITS.guestNameMaxLength}
+          placeholder="Adın ve soyadın"
+          className="w-full bg-transparent text-[16px] leading-snug font-light text-ink placeholder:italic placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60"
+        />
+      </div>
+
       {error && (
         <div
           role="alert"
@@ -440,8 +486,7 @@ export function PhotoUploadView({
           type="button"
           onClick={() => handleUploadQueue()}
           disabled={
-            photos.length === 0 ||
-            isUploading ||
+            !canUpload ||
             (pendingCount === 0 && failedCount === 0)
           }
           className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-ivory shadow-[0_6px_20px_rgba(44,36,32,0.14)] transition-all hover:bg-ink/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"

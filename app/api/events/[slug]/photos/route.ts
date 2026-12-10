@@ -9,6 +9,7 @@ export const POST = createMediaSessionHandler({
   category: "photos",
   validate: validatePhotoFile,
   rateLimitPerMinute: 300,
+  requireGuestName: true,
   messages: {
     success: "Fotoğraf yükleme oturumu hazır.",
     missingFile: "Lütfen bir fotoğraf seçin.",
